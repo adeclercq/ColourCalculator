@@ -189,9 +189,9 @@ const MARGIN = { top: 12, right: 14, bottom: 38, left: 42 };
 const GRAPH_H = 170;
 
 const GRAPH_CONFIGS = [
-    { id: 'graph-h', acc: d => d.dH, fixedY: null,      yLabel: 'Hue shift (°)',     color: '#ff6b9d' },
-    { id: 'graph-s', acc: d => d.dS, fixedY: null,      yLabel: 'Sat change (%)',    color: '#00d4ff' },
-    { id: 'graph-v', acc: d => d.dV, fixedY: null,      yLabel: 'Val deviation (%)', color: '#ffd166' },
+    { id: 'graph-h', acc: d => d.dH, refAcc: null,           includeZero: true,  fixedY: null, yLabel: 'Hue shift (°)',  color: '#ff6b9d' },
+    { id: 'graph-s', acc: d => d.dS, refAcc: null,           includeZero: true,  fixedY: null, yLabel: 'Sat change (%)', color: '#00d4ff' },
+    { id: 'graph-v', acc: d => d.dV, refAcc: d => d.naiveDV, includeZero: true,  fixedY: null, yLabel: 'Value change (%)', color: '#ffd166' },
 ];
 
 function buildSweepData() {
@@ -216,11 +216,14 @@ function buildSweepData() {
         // Saturation change vs object saturation
         const dS = p.s - obj.s;
 
-        // Value deviation: perceived V vs naive expectation V_obj × (V_amb + V_lgt)
-        const naiveV = Math.min((obj.v / 100) * ((amb.v + lgt.v) / 100), 1) * 100;
-        const dV = p.v - naiveV;
+        // Value change vs object value
+        const dV = p.v - obj.v;
 
-        data.push({ x: i, dH, dS, dV, pH: p.h, pS: p.s, pV: p.v });
+        // Naive expected change: greyscale-only prediction minus original value
+        const naiveV = (obj.v / 100) * Math.min((amb.v + lgt.v) / 100, 1) * 100;
+        const naiveDV = naiveV - obj.v;
+
+        data.push({ x: i, dH, dS, dV, naiveDV, pH: p.h, pS: p.s, pV: p.v });
     }
     return data;
 }
@@ -423,7 +426,7 @@ function drawGraphs() {
     drawSVBox(data, currentVal);
 }
 
-function drawOneGraph({ id, acc, fixedY, yLabel, color }, data, xMax, xLabel, currentVal, xTickValues) {
+function drawOneGraph({ id, acc, refAcc, includeZero, fixedY, yLabel, color }, data, xMax, xLabel, currentVal, xTickValues) {
     const svgEl = document.getElementById(id);
     const panel = svgEl.closest('.graph-panel');
     const totalW = Math.max(180, panel.clientWidth - 24);
@@ -445,14 +448,16 @@ function drawOneGraph({ id, acc, fixedY, yLabel, color }, data, xMax, xLabel, cu
 
     const xScale = d3.scaleLinear().domain([0, xMax]).range([0, innerW]);
 
-    // Y domain: fixed or dynamic (always includes 0)
+    // Y domain: fixed or dynamic
     let yDomain;
     if (fixedY) {
         yDomain = fixedY;
     } else {
         const vals = data.map(acc);
-        const lo = Math.min(...vals, 0);
-        const hi = Math.max(...vals, 0);
+        const refVals = refAcc ? data.map(refAcc) : [];
+        const combined = includeZero ? [...vals, ...refVals, 0] : [...vals, ...refVals];
+        const lo = Math.min(...combined);
+        const hi = Math.max(...combined);
         const pad = Math.max((hi - lo) * 0.12, 2);
         yDomain = [lo - pad, hi + pad];
     }
@@ -469,13 +474,15 @@ function drawOneGraph({ id, acc, fixedY, yLabel, color }, data, xMax, xLabel, cu
         .attr('stroke', 'rgba(255,255,255,0.05)')
         .attr('stroke-width', 1);
 
-    // Zero reference line
-    root.append('line')
-        .attr('x1', 0).attr('x2', innerW)
-        .attr('y1', yScale(0)).attr('y2', yScale(0))
-        .attr('stroke', 'rgba(255,255,255,0.22)')
-        .attr('stroke-width', 1)
-        .attr('stroke-dasharray', '4,3');
+    // Zero reference line (only for deviation charts)
+    if (includeZero) {
+        root.append('line')
+            .attr('x1', 0).attr('x2', innerW)
+            .attr('y1', yScale(0)).attr('y2', yScale(0))
+            .attr('stroke', 'rgba(255,255,255,0.22)')
+            .attr('stroke-width', 1)
+            .attr('stroke-dasharray', '4,3');
+    }
 
     // Axes
     const xAxisFn = xTickValues
@@ -509,6 +516,22 @@ function drawOneGraph({ id, acc, fixedY, yLabel, color }, data, xMax, xLabel, cu
         .attr('x1', xScale(currentVal)).attr('x2', xScale(currentVal))
         .attr('y1', 0).attr('y2', innerH)
         .attr('class', 'current-marker');
+
+    // Naive reference line (greyscale expectation)
+    if (refAcc) {
+        const refLineFn = d3.line()
+            .x(d => xScale(d.x))
+            .y(d => yScale(refAcc(d)))
+            .curve(d3.curveMonotoneX);
+        root.append('path')
+            .datum(data)
+            .attr('clip-path', `url(#${clipId})`)
+            .attr('fill', 'none')
+            .attr('stroke', 'rgba(180,180,200,0.55)')
+            .attr('stroke-width', 1.5)
+            .attr('stroke-dasharray', '5,4')
+            .attr('d', refLineFn);
+    }
 
     // Data line (clipped)
     const lineFn = d3.line()

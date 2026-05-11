@@ -130,9 +130,9 @@
                     </div>
 
                     <div class="about-card">
-                        <h3 class="about-h3">Value Deviation</h3>
-                        <p>This one is subtler. The naive expectation for brightness is: <em>object_value × (ambient_value + light_value)</em>. The graph shows how far the actual result deviates from this simple prediction.</p>
-                        <p>Because the multiplication happens in RGB space and the conversion back to HSV takes the maximum channel as the value, the perceived brightness can be higher or lower than the naive calculation — especially when the light and object colours differ significantly.</p>
+                        <h3 class="about-h3">Value Change</h3>
+                        <p>The difference between the perceived value and the original object value, in percentage points — the same form as the other two graphs. Zero means the light leaves brightness unchanged.</p>
+                        <p>A thin dashed reference line shows the <em>naive greyscale expectation</em>: how much brightness would change if the light were colourless (pure white at the same value). When the two lines overlap, the light's colour has no extra effect on brightness. When the coloured line diverges from the dashed reference — especially near complementary hues — the RGB multiplication is routing energy differently than a simple greyscale prediction would suggest.</p>
                     </div>
                 </section>
 
