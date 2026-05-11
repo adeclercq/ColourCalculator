@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How it works — Colour Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="site-nav">
+            <a href="index.html" class="nav-brand">Colour Calculator</a>
+            <span class="nav-link nav-link--active">How it works</span>
+        </nav>
+
+        <div class="about-layout">
+
+            <aside class="about-toc">
+                <nav>
+                    <ul>
+                        <li><a href="#the-problem">The problem</a></li>
+                        <li><a href="#the-model">The colour model</a></li>
+                        <li><a href="#linear-light">Linear vs gamma light</a></li>
+                        <li><a href="#inputs">The inputs</a></li>
+                        <li><a href="#graphs">The graphs</a></li>
+                        <li><a href="#visualisations">The visualisations</a></li>
+                        <li><a href="#tips">Tips for painters</a></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <main class="about-content">
+
+                <h1 class="about-title">How the Colour Calculator works</h1>
+
+                <!-- ── THE PROBLEM ─────────────────────────────────── -->
+                <section id="the-problem">
+                    <h2 class="about-h2">The problem</h2>
+                    <p>When painting digitally, choosing the right colour for a lit surface is surprisingly tricky. Most painters start from a base (local) colour and then try to shift it to match the lighting. The instinct is to just mix in the light colour, but the actual result is often more subtle — and sometimes counterintuitive.</p>
+                    <p>Depending on the relationship between the object colour and the light colour, you can observe:</p>
+                    <ul>
+                        <li>A <strong>hue shift</strong> — the perceived colour drifts away from the original hue, sometimes dramatically.</li>
+                        <li>A <strong>saturation change</strong> — the colour can become more vivid or wash out entirely.</li>
+                        <li>A <strong>value deviation</strong> — the brightness doesn't simply scale with the light intensity.</li>
+                    </ul>
+                    <p>The goal of this tool is to make those effects predictable and ultimately intuitive — the same way perspective construction teaches you to eventually draw perspective by feel.</p>
+                </section>
+
+                <!-- ── THE MODEL ───────────────────────────────────── -->
+                <section id="the-model">
+                    <h2 class="about-h2">The colour model</h2>
+                    <p>The tool uses a simplified physical model: surfaces reflect light multiplicatively, channel by channel in RGB.</p>
+
+                    <div class="about-formula">
+                        <span>Perceived<sub>R</sub> = Object<sub>R</sub> × min(Ambient<sub>R</sub> + Light<sub>R</sub>, 1)</span><br>
+                        <span>Perceived<sub>G</sub> = Object<sub>G</sub> × min(Ambient<sub>G</sub> + Light<sub>G</sub>, 1)</span><br>
+                        <span>Perceived<sub>B</sub> = Object<sub>B</sub> × min(Ambient<sub>B</sub> + Light<sub>B</sub>, 1)</span>
+                    </div>
+
+                    <p>The two light sources (ambient and directional) add together per channel, clamped to 1 so a maxed-out channel leaves no room for additional light. This is analogous to how a white ambient light makes any additional coloured light invisible on a fully lit surface.</p>
+
+                    <h3 class="about-h3">Why hue shifts occur</h3>
+                    <p>In RGB space, a colour is just a point. Light acts as a per-channel multiplier — essentially <em>stretching</em> the colour space differently along each axis. When the R, G and B channels are multiplied by different amounts, the resulting point moves to a different position in the colour space. Converted back to HSV, that displacement shows up as a hue shift.</p>
+                    <p>For example: an orange object (R high, G medium, B low) under a blue-green light (R low, G high, B high). The light strongly amplifies G and B while suppressing R. The object has very little B to amplify, so the G channel gets the biggest relative boost, pushing the perceived colour toward yellow-green.</p>
+
+                    <h3 class="about-h3">Why saturation changes</h3>
+                    <p>Saturation reflects how far a colour is from neutral grey — how unequal the RGB channels are. A coloured light amplifies some channels more than others:</p>
+                    <ul>
+                        <li>If the light and the object share a similar hue, the strong channels reinforce each other → <strong>saturation increases</strong>.</li>
+                        <li>If the light and the object have opposite or very different hues, the multiplication pulls the channels toward each other → <strong>saturation drops</strong>, the colour greys out.</li>
+                    </ul>
+                    <p>This is why complementary-coloured light desaturates objects — a classic technique in painting and photography.</p>
+                </section>
+
+                <!-- ── LINEAR LIGHT ────────────────────────────────── -->
+                <section id="linear-light">
+                    <h2 class="about-h2">Linear vs gamma light</h2>
+                    <p>Digital colour values (as stored in image files and displayed on screen) are <em>gamma-encoded</em>: the raw linear brightness is compressed by a power curve (~2.2) to allocate more precision to the darker range where human vision is more sensitive.</p>
+                    <p>When you multiply two gamma-encoded values together without correcting for this encoding, you get a darker, skewed result — physically inaccurate but sometimes preferred for stylistic reasons.</p>
+                    <div class="about-callout">
+                        <strong>Linear light on (recommended)</strong> — the tool converts colours to linear space before multiplying, then converts back. This matches physical reality and gives the most accurate predictions for how paint and light interact.
+                    </div>
+                    <div class="about-callout about-callout--alt">
+                        <strong>Linear light off</strong> — multiplication happens directly in gamma-encoded space. This is what many painting programs do internally when you use layer blend modes like Multiply. Results are darker and more saturated shifts are common.
+                    </div>
+                </section>
+
+                <!-- ── INPUTS ──────────────────────────────────────── -->
+                <section id="inputs">
+                    <h2 class="about-h2">The inputs</h2>
+                    <p>All colours are entered in <strong>HSV</strong> (Hue, Saturation, Value) — the same colour model used in Photoshop, Clip Studio Paint, and most digital painting software.</p>
+
+                    <div class="about-inputs-grid">
+                        <div class="about-input-card">
+                            <h3 class="about-h3">Object Colour</h3>
+                            <p>The intrinsic colour of the surface — what it would look like under pure white light. Also called the <em>local colour</em> or <em>albedo</em>.</p>
+                        </div>
+                        <div class="about-input-card">
+                            <h3 class="about-h3">Ambient Light</h3>
+                            <p>The background illumination that fills the scene from all directions — skylight, bounce light, environment light. It is always present even in shadow.</p>
+                        </div>
+                        <div class="about-input-card">
+                            <h3 class="about-h3">Light Source</h3>
+                            <p>A directional light — sun, lamp, candle. It adds on top of the ambient. The combined total is clamped so two bright lights never exceed 100% brightness per channel.</p>
+                        </div>
+                        <div class="about-input-card">
+                            <h3 class="about-h3">Perceived Colour</h3>
+                            <p>The computed result: how the object actually appears under the given lighting. This is what you should paint.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="about-h3">The sweep controls</h3>
+                    <p>Instead of just seeing a single result, you can sweep one parameter across its full range and observe how the output changes. Pick a source (Object, Ambient, or Light) and a component (H, S, or V) — the graphs will show what happens to the perceived colour as that parameter goes from its minimum to its maximum value. The current value is marked with a dot on each graph.</p>
+                </section>
+
+                <!-- ── GRAPHS ──────────────────────────────────────── -->
+                <section id="graphs">
+                    <h2 class="about-h2">The graphs</h2>
+                    <p>The three line graphs are designed to reveal <em>deviations from the obvious</em> rather than just plotting raw values. This makes it easier to spot surprising behaviour.</p>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Hue Shift</h3>
+                        <p>The difference between the perceived hue and the original object hue, in degrees. Zero means no shift — the light does not change the hue. A positive value means the hue has rotated clockwise on the colour wheel; negative means counter-clockwise.</p>
+                        <p>Because hue is circular, the deviation is always shown in the range −180° to +180° — the shortest path around the wheel. When saturation is near zero (near-grey colours), hue is meaningless and the shift is suppressed.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Saturation Change</h3>
+                        <p>The difference between the perceived saturation and the object's saturation, in percentage points. Positive values mean the light made the colour more vivid; negative values mean it was desaturated.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Value Deviation</h3>
+                        <p>This one is subtler. The naive expectation for brightness is: <em>object_value × (ambient_value + light_value)</em>. The graph shows how far the actual result deviates from this simple prediction.</p>
+                        <p>Because the multiplication happens in RGB space and the conversion back to HSV takes the maximum channel as the value, the perceived brightness can be higher or lower than the naive calculation — especially when the light and object colours differ significantly.</p>
+                    </div>
+                </section>
+
+                <!-- ── VISUALISATIONS ──────────────────────────────── -->
+                <section id="visualisations">
+                    <h2 class="about-h2">The visualisations</h2>
+                    <p>The two canvas panels show the same sweep data mapped directly onto the colour spaces you use every day in your painting software.</p>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Hue &amp; Saturation wheel</h3>
+                        <p>A standard colour wheel: hue as the angle (red on the right, going counter-clockwise), saturation as the radius (grey at the centre, fully saturated at the edge). Value is fixed at 100% to show all hues clearly.</p>
+                        <p>The sweep trace shows the <em>trajectory</em> of the perceived colour's hue and saturation as the swept parameter varies. A long, curved trace means the light dramatically shifts both hue and saturation. A short, nearly-stationary trace means the effect is subtle. The hollow circle marks the object's own colour position for reference.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Value &amp; Saturation box</h3>
+                        <p>Identical to the hue/saturation picker panel in Photoshop and Clip Studio Paint: saturation on the horizontal axis, value (brightness) on the vertical axis. The background is rendered at the current perceived hue so the actual colours are visible.</p>
+                        <p>The sweep trace shows how saturation and value move together as the parameter changes — useful for understanding whether a brighter light also saturates, or whether it washes colours out.</p>
+                    </div>
+                </section>
+
+                <!-- ── TIPS ────────────────────────────────────────── -->
+                <section id="tips">
+                    <h2 class="about-h2">Tips for painters</h2>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Exploring ambient light colour</h3>
+                        <p>Set the sweep to <em>Ambient Light → H</em>. Watch the colour wheel trace loop around as the ambient hue rotates — this reveals which ambient hues cause the largest hue shifts on your object. Notice how the trace collapses toward the centre (greying out) when the ambient hue is opposite the object hue.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Understanding shadow colour</h3>
+                        <p>In shadows, the directional light source drops out. Set Light S and Light V to 0. The perceived colour is now the object lit only by ambient. This shows exactly what colour to paint in your deepest shadows before any reflected light.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Finding the saturation peak</h3>
+                        <p>Sweep the light source value (Light → V). The saturation change graph usually peaks somewhere before maximum light intensity — maximum brightness is not maximum saturation. This is why painters often say that the most saturated colour on a form is not the lightest highlight.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Complementary light effects</h3>
+                        <p>Set the light hue to be roughly opposite the object hue on the colour wheel (e.g. blue light on an orange object). The saturation change graph will show a strong negative drop. This is the physical basis of the painting technique where warm light produces cool shadows and vice versa.</p>
+                    </div>
+
+                    <div class="about-card">
+                        <h3 class="about-h3">Building intuition over time</h3>
+                        <p>The goal is not to use this tool while painting — it is to study it enough that you develop reliable intuitions. Spend time with a single object colour and vary the light in every dimension. Over time, the patterns will become predictable and you'll be able to make accurate colour choices directly, without computation.</p>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+</body>
+</html>

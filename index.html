@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colour Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="main-layout">
+        <section class="inputs-section">
+            <div class="colour-input" id="input-object">
+                <h2>Object Colour</h2>
+                <div class="swatch" id="swatch-object"></div>
+                <div class="slider-row">
+                    <label>H</label>
+                    <input type="range" class="slider-h" min="0" max="360" step="1">
+                    <input type="number" class="num-h" min="0" max="360" step="1">
+                    <span class="unit">°</span>
+                </div>
+                <div class="slider-row">
+                    <label>S</label>
+                    <input type="range" class="slider-s" min="0" max="100" step="1">
+                    <input type="number" class="num-s" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+                <div class="slider-row">
+                    <label>V</label>
+                    <input type="range" class="slider-v" min="0" max="100" step="1">
+                    <input type="number" class="num-v" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+
+            <div class="colour-input" id="input-ambient">
+                <h2>Ambient Light</h2>
+                <div class="swatch" id="swatch-ambient"></div>
+                <div class="slider-row">
+                    <label>H</label>
+                    <input type="range" class="slider-h" min="0" max="360" step="1">
+                    <input type="number" class="num-h" min="0" max="360" step="1">
+                    <span class="unit">°</span>
+                </div>
+                <div class="slider-row">
+                    <label>S</label>
+                    <input type="range" class="slider-s" min="0" max="100" step="1">
+                    <input type="number" class="num-s" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+                <div class="slider-row">
+                    <label>V</label>
+                    <input type="range" class="slider-v" min="0" max="100" step="1">
+                    <input type="number" class="num-v" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+
+            <div class="colour-input" id="input-light">
+                <h2>Light Source</h2>
+                <div class="swatch" id="swatch-light"></div>
+                <div class="slider-row">
+                    <label>H</label>
+                    <input type="range" class="slider-h" min="0" max="360" step="1">
+                    <input type="number" class="num-h" min="0" max="360" step="1">
+                    <span class="unit">°</span>
+                </div>
+                <div class="slider-row">
+                    <label>S</label>
+                    <input type="range" class="slider-s" min="0" max="100" step="1">
+                    <input type="number" class="num-s" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+                <div class="slider-row">
+                    <label>V</label>
+                    <input type="range" class="slider-v" min="0" max="100" step="1">
+                    <input type="number" class="num-v" min="0" max="100" step="1">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+
+            <div class="output-card">
+                <h2>Perceived Colour</h2>
+                <div class="swatch large" id="swatch-perceived"></div>
+                <div class="output-values">
+                    <span id="out-h">H: —</span>
+                    <span id="out-s">S: —</span>
+                    <span id="out-v">V: —</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="graphs-section" id="charts-column">
+            <div class="sweep-controls">
+                <span class="sweep-label">Vary</span>
+                <select id="sweep-source">
+                    <option value="object">Object Colour</option>
+                    <option value="ambient">Ambient Light</option>
+                    <option value="light">Light Source</option>
+                </select>
+                <div class="component-btns">
+                    <button class="active" data-comp="h">H</button>
+                    <button data-comp="s">S</button>
+                    <button data-comp="v">V</button>
+                </div>
+                <div class="model-toggle">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="linear-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="toggle-label">Linear light (physically accurate)</span>
+                </div>
+                <div class="ctrl-sep"></div>
+                <a href="about.html" target="_blank" class="help-btn" title="How it works">?</a>
+            </div>
+            <div class="colour-vis-container">
+                <div class="vis-panel">
+                    <div class="graph-label">Hue &amp; Saturation</div>
+                    <canvas id="canvas-wheel"></canvas>
+                </div>
+                <div class="vis-panel">
+                    <div class="graph-label">Value &amp; Saturation</div>
+                    <canvas id="canvas-sv"></canvas>
+                </div>
+            </div>
+            <div class="graphs-container">
+                <div class="graph-panel">
+                    <div class="graph-label">Hue Shift</div>
+                    <svg id="graph-h"></svg>
+                </div>
+                <div class="graph-panel">
+                    <div class="graph-label">Saturation Change</div>
+                    <svg id="graph-s"></svg>
+                </div>
+                <div class="graph-panel">
+                    <div class="graph-label">Value Deviation</div>
+                    <svg id="graph-v"></svg>
+                </div>
+            </div>
+        </section>
+        </div><!-- /.main-layout -->
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="script.js"></script>
+</body>
+</html>
