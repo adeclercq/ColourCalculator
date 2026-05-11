@@ -21,6 +21,7 @@
                         <li><a href="#the-problem">The problem</a></li>
                         <li><a href="#the-model">The colour model</a></li>
                         <li><a href="#linear-light">Linear vs gamma light</a></li>
+                        <li><a href="#real-life">How close to real life?</a></li>
                         <li><a href="#inputs">The inputs</a></li>
                         <li><a href="#graphs">The graphs</a></li>
                         <li><a href="#visualisations">The visualisations</a></li>
@@ -83,6 +84,29 @@
                     <div class="about-callout about-callout--alt">
                         <strong>Linear light off</strong> — multiplication happens directly in gamma-encoded space. This is what many painting programs do internally when you use layer blend modes like Multiply. Results are darker and more saturated shifts are common.
                     </div>
+                </section>
+
+                <!-- ── REAL LIFE ──────────────────────────────────── -->
+                <section id="real-life">
+                    <h2 class="about-h2">How close to real life?</h2>
+                    <p>The model is not just a digital approximation — it is grounded in the same physics that governs real light and real surfaces. A physical surface has a <em>spectral reflectance function</em> R(λ): how much of each wavelength it reflects. A physical light source has a <em>spectral power distribution</em> L(λ). The light that reaches your eye is:</p>
+
+                    <div class="about-formula">C(λ) = R(λ) × L(λ)</div>
+
+                    <p>That is a pointwise multiplication across the full visible spectrum — the exact same operation the tool models, discretised into three channels. The counterintuitive hue shifts and saturation changes this tool reveals are therefore physically real. If you shone the same coloured light on the same painted surface and measured the reflected colour with a spectrophotometer, you would see the same effects.</p>
+
+                    <h3 class="about-h3">The "light pulls hue toward itself" intuition is wrong</h3>
+                    <p>The most common misconception is that coloured light tints objects toward its own hue — the way mixing two paints lands somewhere between them. That intuition comes from <em>additive</em> colour mixing. Light acting on a reflective surface is <em>multiplicative</em> filtering, and the results are different.</p>
+                    <p>Consider an orange object (H≈25°) under a yellow light (H≈45°). You might expect the perceived colour to shift toward yellow. It actually shifts slightly toward red. Why? In linear RGB, both the object and the light have R&nbsp;&gt;&nbsp;G&nbsp;&gt;&nbsp;B. Multiplying two values that are both less than 1 always produces an even smaller value — the G/R ratio in the output is the <em>product</em> of the object's G/R and the light's G/R, which is smaller than either alone. The result is more R-dominant, i.e. a redder hue. This is measurable in real life, not a quirk of the RGB model.</p>
+
+                    <h3 class="about-h3">Where the model is a simplification</h3>
+                    <p>For broadband light sources (sunlight, studio LEDs, incandescent lamps) and typical non-fluorescent pigments, the three-channel model is a good approximation of the real spectral physics. There are three cases where it falls short:</p>
+                    <ul>
+                        <li><strong>Metamerism.</strong> Two paints can look identical under white light but have completely different spectral reflectances. Under coloured light they diverge. The tool has no way to model this — it can only represent the RGB colour you input, not the underlying spectrum.</li>
+                        <li><strong>Fluorescence.</strong> Some pigments absorb one wavelength and re-emit another (UV-reactive paints, fluorescent highlighters). That is an additive contribution and cannot be captured by multiplication alone.</li>
+                        <li><strong>Narrow-band sources.</strong> A near-monochromatic source like a sodium street lamp does not map faithfully to an HSV colour input. The tool assumes a broad spectral shape consistent with the entered hue.</li>
+                    </ul>
+                    <p>Outside these edge cases the predictions are physically grounded. The effects you study here — hue drifts, saturation collapse near complementary hues, the saturation peak at intermediate light intensities — are all observable in real painting setups and in photography. They are counterintuitive not because the model is wrong, but because our intuition is trained on additive mixing and ignores the multiplicative nature of reflected light.</p>
                 </section>
 
                 <!-- ── INPUTS ──────────────────────────────────────── -->

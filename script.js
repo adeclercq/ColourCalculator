@@ -45,6 +45,19 @@ function hsvToCss(h, s, v) {
     return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
 }
 
+function computeCombinedLightFrom(amb, lgt) {
+    const enc = state.linearLight ? srgbToLinear : (c => c);
+    const dec = state.linearLight ? linearToSrgb : (c => Math.max(0, Math.min(1, c)));
+    const [ar, ag, ab] = hsvToRgb(amb.h, amb.s / 100, amb.v / 100).map(enc);
+    const [lr, lg, lb] = hsvToRgb(lgt.h, lgt.s / 100, lgt.v / 100).map(enc);
+    const [h, s, v] = rgbToHsv(dec(Math.min(1, ar + lr)), dec(Math.min(1, ag + lg)), dec(Math.min(1, ab + lb)));
+    return { h, s: s * 100, v: v * 100 };
+}
+
+function computeCombinedLight() {
+    return computeCombinedLightFrom(state.ambient, state.light);
+}
+
 function computePerceived(obj, amb, lgt) {
     const enc = state.linearLight ? srgbToLinear : (c => c);
     const dec = state.linearLight ? linearToSrgb : (c => Math.max(0, Math.min(1, c)));
@@ -223,7 +236,16 @@ function buildSweepData() {
         const naiveV = (obj.v / 100) * Math.min((amb.v + lgt.v) / 100, 1) * 100;
         const naiveDV = naiveV - obj.v;
 
-        data.push({ x: i, dH, dS, dV, naiveDV, pH: p.h, pS: p.s, pV: p.v });
+        // Input position: object (if sweeping object) or combined light (if sweeping a light)
+        let iH, iS, iV;
+        if (source === 'object') {
+            iH = obj.h; iS = obj.s; iV = obj.v;
+        } else {
+            const cl = computeCombinedLightFrom(amb, lgt);
+            iH = cl.h; iS = cl.s; iV = cl.v;
+        }
+
+        data.push({ x: i, dH, dS, dV, naiveDV, pH: p.h, pS: p.s, pV: p.v, iH, iS, iV });
     }
     return data;
 }
@@ -276,17 +298,53 @@ function drawColourWheel(data, currentVal) {
         return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
     }
 
+    const cl = computeCombinedLight();
+    const objCss = hsvToCss(state.object.h, state.object.s, state.object.v);
+    const clCss  = hsvToCss(cl.h, cl.s, cl.v);
+    const isObjSweep = state.sweep.source === 'object';
+
+    // Input sweep trace (drawn before dots so dots sit on top)
+    if (data.length > 1) {
+        const inputCss = isObjSweep ? objCss : clCss;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.75)';
+        ctx.shadowBlur  = 4;
+        ctx.strokeStyle = inputCss;
+        ctx.lineWidth   = 1.5;
+        ctx.lineJoin    = 'round';
+        ctx.lineCap     = 'round';
+        ctx.beginPath();
+        data.forEach((pt, i) => {
+            const [px, py] = hsToXY(pt.iH, pt.iS);
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+    }
+
     // Object colour ring
     const [ox, oy] = hsToXY(state.object.h, state.object.s);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillStyle   = 'rgba(0,0,0,0.35)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillStyle   = objCss;
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.arc(ox, oy, 5, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
 
-    // Sweep curve
+    // Combined light ring
+    if (cl.v > 0.5) {
+        const [lx, ly] = hsToXY(cl.h, cl.s);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillStyle   = clCss;
+        ctx.lineWidth   = 1.5;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    // Perceived sweep curve
     if (data.length > 1) {
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.75)';
@@ -364,17 +422,53 @@ function drawSVBox(data, currentVal) {
         return [(s / 100) * (ds - 1), (1 - v / 100) * (ds - 1)];
     }
 
+    const clSV = computeCombinedLight();
+    const objCssSV = hsvToCss(state.object.h, state.object.s, state.object.v);
+    const clCssSV  = hsvToCss(clSV.h, clSV.s, clSV.v);
+    const isObjSweepSV = state.sweep.source === 'object';
+
+    // Input sweep trace (drawn before dots so dots sit on top)
+    if (data.length > 1) {
+        const inputCss = isObjSweepSV ? objCssSV : clCssSV;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.75)';
+        ctx.shadowBlur  = 4;
+        ctx.strokeStyle = inputCss;
+        ctx.lineWidth   = 1.5;
+        ctx.lineJoin    = 'round';
+        ctx.lineCap     = 'round';
+        ctx.beginPath();
+        data.forEach((pt, i) => {
+            const [px, py] = svToXY(pt.iS, pt.iV);
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+    }
+
     // Object colour ring
     const [ox, oy] = svToXY(state.object.s, state.object.v);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillStyle   = 'rgba(0,0,0,0.35)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillStyle   = objCssSV;
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.arc(ox, oy, 5, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
 
-    // Sweep curve
+    // Combined light ring
+    if (clSV.v > 0.5) {
+        const [lx, ly] = svToXY(clSV.s, clSV.v);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillStyle   = clCssSV;
+        ctx.lineWidth   = 1.5;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    // Perceived sweep curve
     if (data.length > 1) {
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.75)';
